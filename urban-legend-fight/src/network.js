@@ -24,13 +24,9 @@
     }
 
     getDefaultWsUrl() {
-      if (this.customUrl) return this.customUrl;
-      if (typeof window !== "undefined" && window.location && window.location.host) {
-        const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-        return `${proto}//${window.location.host}`;
-      }
-      return "ws://localhost:8085";
-    }
+  if (this.customUrl) return this.customUrl;
+  return "wss://urban-nightmares.onrender.com";
+}
 
     setCustomUrl(url) {
       this.customUrl = String(url || "").trim();
