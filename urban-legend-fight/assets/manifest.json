@@ -1,0 +1,25 @@
+{
+  "project": "URBAN NIGHTMARES",
+  "version": "ALPHA 0.25",
+  "codename": "THE WORLD OF LEGENDS",
+  "defaultLocale": "pt-BR",
+  "supportedLocales": ["pt-BR", "en"],
+  "internalResolution": { "width": 480, "height": 270 },
+  "playableLegends": [
+    "el_silbon",
+    "teke_teke",
+    "la_llorona",
+    "krampus",
+    "mothman",
+    "kuchisake_onna"
+  ],
+  "arenas": [
+    "milharal_llanos",
+    "estacao_ferroviaria",
+    "rio_almas",
+    "vila_meia_noite",
+    "ponte_sombras",
+    "rua_silencio"
+  ],
+  "modes": ["single_player", "local_multiplayer", "online_multiplayer"]
+}

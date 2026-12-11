@@ -1,0 +1,685 @@
+/* =========================================================================
+   URBAN NIGHTMARES — ALPHA 0.2
+   COMBAT SYSTEM (Hit Detection, Heavy/Charged Impact, Enhanced Specials,
+   Multi-Pulse Ultimate Tsunami, Nightmare Rush VFX & Ultimate Meter Gain)
+   ========================================================================= */
+
+(function () {
+  window.ULF = window.ULF || {};
+  const { px, drawPixelText } = window.ULF.Sprites;
+
+  function rectsOverlap(a, b) {
+    return (
+      a.x < b.x + b.w &&
+      a.x + a.w > b.x &&
+      a.y < b.y + b.h &&
+      a.y + a.h > b.y
+    );
+  }
+
+  class CombatSystem {
+    constructor() {
+      this.projectiles = [];
+      this.particles = [];
+      this.rings = [];
+      this.slashLines = [];
+      this.popups = [];
+      this.shakeTime = 0;
+      this.shakeMagnitude = 0;
+      this.hitStopTimer = 0;
+
+      // Dramatic Ultimate activation banner & screen flash
+      this.ultBannerTimer = 0;
+      this.ultBannerText = "";
+      this.ultBannerActor = "";
+      this.screenFlashTimer = 0;
+    }
+
+    reset() {
+      this.projectiles = [];
+      this.particles = [];
+      this.rings = [];
+      this.slashLines = [];
+      this.popups = [];
+      this.shakeTime = 0;
+      this.shakeMagnitude = 0;
+      this.hitStopTimer = 0;
+      this.ultBannerTimer = 0;
+      this.ultBannerText = "";
+      this.ultBannerActor = "";
+      this.screenFlashTimer = 0;
+    }
+
+    triggerShake(magnitude, duration) {
+      this.shakeMagnitude = Math.max(this.shakeMagnitude, magnitude);
+      this.shakeTime = Math.max(this.shakeTime, duration);
+    }
+
+    triggerUltimateFlash(fighter, ultName) {
+      this.ultBannerActor = fighter.charData.name;
+      this.ultBannerText = ultName;
+      this.ultBannerTimer = 1.15;
+      this.screenFlashTimer = 0.22;
+      this.hitStopTimer = Math.max(this.hitStopTimer, 0.14);
+      this.triggerShake(6.5, 0.28);
+      this.spawnCastBurst(
+        fighter.x,
+        fighter.y - fighter.charData.physics.hurtboxH * 0.55,
+        fighter.id,
+        true
+      );
+    }
+
+    getCameraOffset() {
+      if (this.shakeTime <= 0) return { x: 0, y: 0 };
+      return {
+        x: Math.round((Math.random() * 2 - 1) * this.shakeMagnitude),
+        y: Math.round((Math.random() * 2 - 1) * this.shakeMagnitude),
+      };
+    }
+
+    spawnDust(x, y, count = 5) {
+      for (let i = 0; i < count; i++) {
+        this.particles.push({
+          x: x + (Math.random() - 0.5) * 14,
+          y: y - 1 - Math.random() * 3,
+          vx: (Math.random() - 0.5) * 58,
+          vy: -12 - Math.random() * 28,
+          size: Math.random() > 0.5 ? 3 : 2,
+          color: "#52415c",
+          gravity: 40,
+          life: 0.25 + Math.random() * 0.15,
+        });
+      }
+    }
+
+    spawnChargeSpark(x, y, hurtboxH, isMax) {
+      for (let i = 0; i < 4; i++) {
+        this.particles.push({
+          x: x + (Math.random() - 0.5) * 28,
+          y: y - 4 - Math.random() * (hurtboxH * 0.7),
+          vx: (Math.random() - 0.5) * 20,
+          vy: -45 - Math.random() * 55,
+          size: isMax ? 3 : 2,
+          color: isMax ? "#ffd166" : i % 2 === 0 ? "#ff3853" : "#ffb703",
+          gravity: -20,
+          life: 0.24,
+        });
+      }
+    }
+
+    spawnHeavySwingVFX(x, groundY, isCharged, dir) {
+      const count = isCharged ? 14 : 8;
+      for (let i = 0; i < count; i++) {
+        this.particles.push({
+          x: x + (Math.random() - 0.5) * 16,
+          y: groundY - 2,
+          vx: dir * (25 + Math.random() * 110) + (Math.random() - 0.5) * 40,
+          vy: -35 - Math.random() * (isCharged ? 95 : 55),
+          size: isCharged && i % 2 === 0 ? 3 : 2,
+          color: isCharged
+            ? i % 2 === 0
+              ? "#ffd166"
+              : "#ff2a44"
+            : i % 2 === 0
+              ? "#a38f9e"
+              : "#ff3853",
+          gravity: 280,
+          life: 0.24 + Math.random() * 0.16,
+        });
+      }
+      if (isCharged) {
+        this.triggerShake(4.5, 0.14);
+      }
+    }
+
+    spawnDashSpark(x, y, accentColor = "#ff2a44") {
+      for (let i = 0; i < 4; i++) {
+        this.particles.push({
+          x,
+          y: y - Math.random() * 18,
+          vx: (Math.random() - 0.5) * 52,
+          vy: -20 - Math.random() * 52,
+          size: i === 0 ? 3 : 2,
+          color: i === 0 ? "#ffffff" : accentColor,
+          gravity: 110,
+          life: 0.22 + Math.random() * 0.12,
+        });
+      }
+    }
+
+    spawnCastBurst(x, y, charId, isSuper = false) {
+      const colA = isSuper
+        ? "#ffd166"
+        : charId === "el_silbon"
+          ? "#e8e2d9"
+          : "#ff2a44";
+      const colB = "#ff3853";
+      const count = isSuper ? 18 : 10;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2;
+        const spd = (isSuper ? 75 : 45) + Math.random() * 55;
+        this.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: isSuper && i % 2 === 0 ? 3 : 2,
+          color: i % 2 === 0 ? colA : colB,
+          gravity: 0,
+          life: isSuper ? 0.32 : 0.22,
+        });
+      }
+    }
+
+    spawnNightmareFinisherVFX(x, y) {
+      this.slashLines.push({
+        x,
+        y,
+        size: 44,
+        life: 0.28,
+        maxLife: 0.28,
+        color: "#ffd166",
+      });
+      this.rings.push({
+        x,
+        y,
+        radius: 6,
+        maxRadius: 42,
+        life: 0.28,
+        maxLife: 0.28,
+        hitType: "ultimate",
+      });
+    }
+
+    spawnHitVFX(x, y, hitType, dir) {
+      const isUlt = hitType === "ultimate";
+      const isCharged = hitType === "charged";
+      const isHeavyOrSpec = hitType === "heavy" || hitType === "special" || isCharged || isUlt;
+
+      const count = isUlt ? 26 : isCharged ? 22 : isHeavyOrSpec ? 16 : 10;
+      for (let i = 0; i < count; i++) {
+        this.particles.push({
+          x,
+          y,
+          vx:
+            dir * (45 + Math.random() * (isCharged || isUlt ? 185 : 135)) +
+            (Math.random() - 0.5) * 80,
+          vy: -35 + (Math.random() - 0.5) * (isCharged || isUlt ? 175 : 135),
+          size: isHeavyOrSpec && i % 3 === 0 ? 3 : 2,
+          color:
+            i % 3 === 0
+              ? "#ffffff"
+              : isCharged || isUlt
+                ? i % 2 === 0
+                  ? "#ffd166"
+                  : "#ff2442"
+                : "#ff3853",
+          gravity: 260,
+          life: 0.22 + Math.random() * 0.24,
+        });
+      }
+
+      this.rings.push({
+        x,
+        y,
+        radius: 4,
+        maxRadius: isUlt ? 38 : isCharged ? 30 : isHeavyOrSpec ? 23 : 14,
+        life: isUlt ? 0.28 : isHeavyOrSpec ? 0.21 : 0.14,
+        maxLife: isUlt ? 0.28 : isHeavyOrSpec ? 0.21 : 0.14,
+        hitType,
+      });
+
+      if (isHeavyOrSpec) {
+        this.slashLines.push({
+          x,
+          y,
+          size: isUlt ? 38 : isCharged ? 30 : 22,
+          life: 0.18,
+          maxLife: 0.18,
+          color: isCharged || isUlt ? "#ffd166" : "#ff3853",
+        });
+      }
+    }
+
+    spawnDamagePopup(x, y, damage, hitType) {
+      let text = `-${damage}`;
+      let color = "#ff4d63";
+      if (hitType === "ultimate") {
+        text = `-${damage}!! ULT`;
+        color = "#ffffff";
+      } else if (hitType === "charged") {
+        text = `-${damage}!! CHARGED`;
+        color = "#ffd166";
+      } else if (hitType === "heavy") {
+        text = `-${damage}! HEAVY`;
+        color = "#ff9f1c";
+      } else if (hitType === "special") {
+        text = `-${damage}!`;
+        color = "#ffd166";
+      }
+
+      this.popups.push({
+        x,
+        y,
+        text,
+        color,
+        life: hitType === "charged" || hitType === "ultimate" ? 0.85 : 0.65,
+      });
+    }
+
+    // EL SILBÓN: WHISTLE OF DOOM (Special) & THE FINAL WHISTLE (Ultimate Tsunami!)
+    spawnSonicWave(owner, isUltimate = false) {
+      if (isUltimate) {
+        const ult = owner.charData.ultimate;
+        this.projectiles.push({
+          isUltimate: true,
+          ownerSlot: owner.slotIndex,
+          ownerRef: owner,
+          x: owner.x + owner.facing * 26,
+          y: owner.y - 48,
+          startX: owner.x + owner.facing * 26,
+          vx: owner.facing * ult.projectileSpeed,
+          facing: owner.facing,
+          maxRange: ult.projectileRange,
+          w: 52,
+          h: 96,
+          damage: ult.pulseDamage,
+          pulsesRemaining: ult.maxPulses,
+          pulseCooldown: 0,
+          kbX: ult.knockbackX * owner.facing,
+          kbY: ult.knockbackY,
+          age: 0,
+        });
+        this.triggerShake(7.5, 0.32);
+      } else {
+        const spec = owner.charData.special;
+        this.projectiles.push({
+          isUltimate: false,
+          ownerSlot: owner.slotIndex,
+          ownerRef: owner,
+          x: owner.x + owner.facing * 22,
+          y: owner.y - 35,
+          startX: owner.x + owner.facing * 22,
+          vx: owner.facing * spec.projectileSpeed,
+          facing: owner.facing,
+          maxRange: spec.projectileRange,
+          w: 32,
+          h: 52,
+          damage: spec.damage,
+          pulsesRemaining: 1,
+          pulseCooldown: 0,
+          kbX: spec.knockbackX * owner.facing,
+          kbY: spec.knockbackY,
+          age: 0,
+        });
+        this.triggerShake(3.8, 0.16);
+      }
+    }
+
+    update(dt, f1, f2, arena, audio) {
+      if (this.shakeTime > 0) {
+        this.shakeTime = Math.max(0, this.shakeTime - dt);
+        if (this.shakeTime === 0) this.shakeMagnitude = 0;
+      }
+      if (this.ultBannerTimer > 0) {
+        this.ultBannerTimer = Math.max(0, this.ultBannerTimer - dt);
+      }
+      if (this.screenFlashTimer > 0) {
+        this.screenFlashTimer = Math.max(0, this.screenFlashTimer - dt);
+      }
+
+      this._updateVFX(dt);
+
+      if (this.hitStopTimer > 0) {
+        this.hitStopTimer = Math.max(0, this.hitStopTimer - dt);
+        return true;
+      }
+
+      // 1. Pushbox Separation (Disabled during Teke Teke's Supernatural Dash & Nightmare Rush)
+      if (!f1.isPhasingDash() && !f2.isPhasingDash() && f1.state !== "KO" && f2.state !== "KO") {
+        const hb1 = f1.getHurtbox();
+        const hb2 = f2.getHurtbox();
+        if (rectsOverlap(hb1, hb2)) {
+          const minDist = (hb1.w + hb2.w) * 0.46;
+          const dx = f2.x - f1.x;
+          const absDx = Math.abs(dx);
+          if (absDx < minDist) {
+            const push = (minDist - absDx) * 0.5;
+            const dir = dx >= 0 ? 1 : -1;
+            f1.x = Math.max(arena.leftBound + 12, f1.x - dir * push);
+            f2.x = Math.min(arena.rightBound - 12, f2.x + dir * push);
+          }
+        }
+      }
+
+      // 2. Melee, Heavy, Dash & Ultimate Melee Hit Checks
+      this._checkFighterAttack(f1, f2, audio);
+      this._checkFighterAttack(f2, f1, audio);
+
+      // 3. Supernatural Sonic Waves (Whistle of Doom & The Final Whistle Tsunami)
+      for (let i = this.projectiles.length - 1; i >= 0; i--) {
+        const p = this.projectiles[i];
+        p.age += dt;
+        p.x += p.vx * dt;
+        if (p.pulseCooldown > 0) p.pulseCooldown -= dt;
+
+        if (Math.random() < dt * (p.isUltimate ? 32 : 20)) {
+          this.spawnDust(p.x, arena.groundY, p.isUltimate ? 2 : 1);
+        }
+
+        // Trailing acoustic ring echo
+        if (Math.random() < dt * (p.isUltimate ? 16 : 9)) {
+          this.particles.push({
+            x: p.x - p.facing * 8,
+            y: p.y + (Math.random() - 0.5) * (p.h * 0.7),
+            vx: -p.facing * 25,
+            vy: (Math.random() - 0.5) * 18,
+            size: p.isUltimate ? 3 : 2,
+            color: p.isUltimate ? "#ffd166" : "#ff3853",
+            gravity: 0,
+            life: 0.22,
+          });
+        }
+
+        const target = p.ownerSlot === 0 ? f2 : f1;
+        const projBox = {
+          x: p.x - p.w / 2,
+          y: p.y - p.h / 2,
+          w: p.w,
+          h: p.h,
+        };
+
+        if (
+          target.state !== "KO" &&
+          p.pulseCooldown <= 0 &&
+          rectsOverlap(projBox, target.getHurtbox())
+        ) {
+          p.pulsesRemaining -= 1;
+          const isFinalPulse = p.pulsesRemaining <= 0;
+          const kbX = isFinalPulse ? p.kbX : p.kbX * 0.42;
+          const kbY = isFinalPulse ? p.kbY : -40;
+
+          this._registerHit(
+            p.ownerRef,
+            target,
+            p.damage,
+            kbX,
+            kbY,
+            p.isUltimate ? "ultimate" : "special",
+            0.32,
+            p.x,
+            p.y,
+            audio
+          );
+
+          if (isFinalPulse) {
+            this.projectiles.splice(i, 1);
+            continue;
+          } else {
+            p.pulseCooldown = 0.095;
+          }
+        }
+
+        const traveled = Math.abs(p.x - p.startX);
+        if (traveled >= p.maxRange || p.x < -30 || p.x > arena.width + 30) {
+          this.projectiles.splice(i, 1);
+        }
+      }
+
+      return false;
+    }
+
+    _checkFighterAttack(attacker, defender, audio) {
+      if (attacker.hasHitThisAction || defender.state === "KO") return;
+      const atkBox = attacker.getActiveAttackBox();
+      if (!atkBox) return;
+
+      const hurtBox = defender.getHurtbox();
+      if (rectsOverlap(atkBox, hurtBox)) {
+        attacker.hasHitThisAction = true;
+        const hitX =
+          (Math.max(atkBox.x, hurtBox.x) +
+            Math.min(atkBox.x + atkBox.w, hurtBox.x + hurtBox.w)) *
+          0.5;
+        const hitY =
+          (Math.max(atkBox.y, hurtBox.y) +
+            Math.min(atkBox.y + atkBox.h, hurtBox.y + hurtBox.h)) *
+          0.5;
+
+        this._registerHit(
+          attacker,
+          defender,
+          atkBox.damage,
+          atkBox.kbX,
+          atkBox.kbY,
+          atkBox.hitType,
+          atkBox.hitstun || 0.24,
+          hitX,
+          hitY,
+          audio
+        );
+      }
+    }
+
+    _registerHit(
+      attacker,
+      defender,
+      damage,
+      kbX,
+      kbY,
+      hitType,
+      hitstun,
+      hitX,
+      hitY,
+      audio
+    ) {
+      defender.takeDamage(damage, kbX, kbY, hitstun, audio);
+      if (attacker) {
+        attacker.totalDamageDealt += damage;
+        if (hitType !== "ultimate") {
+          // Reward aggressive, heavy, and special hits with Ultimate Meter!
+          const mult = hitType === "charged" ? 1.05 : hitType === "heavy" ? 0.95 : 0.85;
+          attacker.gainUltimateMeter(damage * mult, audio);
+        }
+      }
+
+      const isKO = defender.hp <= 0;
+      const dir = kbX >= 0 ? 1 : -1;
+
+      this.spawnHitVFX(hitX, hitY, isKO ? "ultimate" : hitType, dir);
+      this.spawnDamagePopup(
+        defender.x,
+        defender.y - defender.charData.physics.hurtboxH - 10,
+        damage,
+        hitType
+      );
+
+      if (isKO) {
+        this.hitStopTimer = 0.14;
+        this.triggerShake(10, 0.38);
+        audio.playHit("ultimate");
+        audio.playKO();
+      } else if (hitType === "ultimate") {
+        this.hitStopTimer = 0.095;
+        this.triggerShake(8.5, 0.26);
+        audio.playHit("ultimate");
+      } else if (hitType === "charged") {
+        this.hitStopTimer = 0.11;
+        this.triggerShake(8.0, 0.25);
+        audio.playHit("charged");
+      } else if (hitType === "heavy" || hitType === "special") {
+        this.hitStopTimer = 0.075;
+        this.triggerShake(5.8, 0.2);
+        audio.playHit("heavy");
+      } else {
+        this.hitStopTimer = 0.045;
+        this.triggerShake(3.2, 0.11);
+        audio.playHit("light");
+      }
+    }
+
+    _updateVFX(dt) {
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const pt = this.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += pt.gravity * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) this.particles.splice(i, 1);
+      }
+
+      for (let i = this.rings.length - 1; i >= 0; i--) {
+        const r = this.rings[i];
+        r.life -= dt;
+        const progress = 1 - r.life / r.maxLife;
+        r.radius = 4 + (r.maxRadius - 4) * progress;
+        if (r.life <= 0) this.rings.splice(i, 1);
+      }
+
+      for (let i = this.slashLines.length - 1; i >= 0; i--) {
+        this.slashLines[i].life -= dt;
+        if (this.slashLines[i].life <= 0) this.slashLines.splice(i, 1);
+      }
+
+      for (let i = this.popups.length - 1; i >= 0; i--) {
+        const pop = this.popups[i];
+        pop.y -= 28 * dt;
+        pop.life -= dt;
+        if (pop.life <= 0) this.popups.splice(i, 1);
+      }
+    }
+
+    render(ctx) {
+      // Subtle crimson cinema flash on Ultimate activation
+      if (this.screenFlashTimer > 0) {
+        ctx.fillStyle = "rgba(180, 16, 42, 0.28)";
+        ctx.fillRect(0, 0, 480, 270);
+      }
+
+      // ---- 1. SONIC WAVE PROJECTILES (WHISTLE OF DOOM & THE FINAL WHISTLE) ----
+      for (const p of this.projectiles) {
+        ctx.save();
+        ctx.translate(Math.round(p.x), Math.round(p.y));
+        ctx.scale(p.facing, 1);
+
+        const pulse = Math.round(Math.sin(p.age * 30) * 4);
+
+        if (p.isUltimate) {
+          // THE FINAL WHISTLE: Colossal 4-wall supernatural sound-wave tsunami!
+          px(ctx, 14, -44 - pulse, 8, 88 + pulse * 2, "#ff2442");
+          px(ctx, 19, -38, 5, 76, "#ffffff");
+          px(ctx, 8, -48, 8, 8, "#ffd166");
+          px(ctx, 8, 40, 8, 8, "#ffd166");
+
+          // Second towering golden-crimson harmonic wall
+          px(ctx, 0, -36 + pulse, 7, 72 - pulse * 2, "#ffd166");
+          px(ctx, 4, -30, 4, 60, "#ff5c73");
+
+          // Third & fourth trailing acoustic shockwaves
+          px(ctx, -14, -28, 6, 56, "#d91e36");
+          px(ctx, -26, -18, 4, 36, "#7a1126");
+
+          // Pixel Skull & Cursed Musical Glyphs inside the Tsunami!
+          const skY = Math.round(Math.sin(p.age * 18) * 6);
+          px(ctx, -10, -8 + skY, 10, 9, "#dfd9c8");
+          px(ctx, -8, -10 + skY, 6, 2, "#dfd9c8");
+          px(ctx, -7, 1 + skY, 5, 3, "#dfd9c8");
+          px(ctx, -8, -5 + skY, 2, 2, "#09060d");
+          px(ctx, -3, -5 + skY, 2, 2, "#ff2442");
+
+          // Orbiting cursed musical notes
+          [-24, 18].forEach((baseY, idx) => {
+            const ny = baseY + Math.round(Math.cos(p.age * 20 + idx * 2) * 5);
+            px(ctx, -20 + idx * 6, ny, 4, 3, "#ffd166");
+            px(ctx, -17 + idx * 6, ny - 8, 2, 9, "#ffffff");
+            px(ctx, -17 + idx * 6, ny - 8, 5, 2, "#ff3853");
+          });
+        } else {
+          // Expanded Alpha 0.2 WHISTLE OF DOOM: Richer multi-ring sonic wave
+          px(ctx, 8, -24 - pulse, 6, 48 + pulse * 2, "#ff2442");
+          px(ctx, 12, -18, 4, 36, "#ffffff");
+          px(ctx, 4, -27, 5, 6, "#b81d33");
+          px(ctx, 4, 21, 5, 6, "#b81d33");
+
+          px(ctx, -3, -17 + pulse, 5, 34 - pulse * 2, "#ff5c73");
+          px(ctx, 0, -12, 3, 24, "#ffd166");
+          px(ctx, -13, -12, 4, 24, "#9e1429");
+          px(ctx, -21, -7, 3, 14, "#590b19");
+
+          const noteY1 = -13 + Math.round(Math.sin(p.age * 16) * 5);
+          const noteY2 = 8 + Math.round(Math.cos(p.age * 18) * 5);
+          px(ctx, -9, noteY1, 3, 3, "#ffffff");
+          px(ctx, -7, noteY1 - 6, 1, 7, "#ffffff");
+          px(ctx, -7, noteY1 - 6, 4, 2, "#ff3853");
+
+          px(ctx, -18, noteY2, 3, 3, "#ffd166");
+          px(ctx, -16, noteY2 - 6, 1, 7, "#ffd166");
+          px(ctx, -16, noteY2 - 6, 3, 2, "#ffd166");
+        }
+
+        ctx.restore();
+      }
+
+      // ---- 2. DIAGONAL PIXEL X-SLASH FLASHES ----
+      for (const sl of this.slashLines) {
+        const s = sl.size;
+        for (let step = -s; step <= s; step += 3) {
+          px(ctx, sl.x + step, sl.y + step, 3, 3, sl.color);
+          px(ctx, sl.x + step, sl.y - step, 3, 3, "#ffffff");
+        }
+      }
+
+      // ---- 3. IMPACT SLASH RINGS ----
+      for (const r of this.rings) {
+        const rad = Math.round(r.radius);
+        const isBig = r.hitType === "charged" || r.hitType === "ultimate";
+        const isMed = r.hitType === "heavy" || r.hitType === "special" || isBig;
+        ctx.strokeStyle = isBig ? "#ffd166" : "#ff3853";
+        ctx.lineWidth = isBig ? 2 : 1;
+        ctx.strokeRect(Math.round(r.x - rad), Math.round(r.y - rad), rad * 2, rad * 2);
+
+        if (isMed) {
+          px(ctx, r.x - rad - 5, r.y - 1, rad * 2 + 10, 2, "#ffffff");
+          px(ctx, r.x - 1, r.y - rad - 5, 2, rad * 2 + 10, isBig ? "#ffd166" : "#ff2a44");
+        }
+      }
+
+      // ---- 4. PARTICLES ----
+      for (const pt of this.particles) {
+        px(ctx, pt.x, pt.y, pt.size, pt.size, pt.color);
+      }
+
+      // ---- 5. FLOATING PIXEL DAMAGE & IMPACT POPUPS ----
+      for (const pop of this.popups) {
+        drawPixelText(ctx, pop.text, pop.x, pop.y, {
+          scale: 1,
+          align: "center",
+          color: pop.color,
+          shadow: "#000000",
+        });
+      }
+
+      // ---- 6. ULTIMATE ACTIVATION CALLOUT BANNER ----
+      if (this.ultBannerTimer > 0) {
+        px(ctx, 64, 64, 352, 24, "rgba(10, 5, 14, 0.9)");
+        px(ctx, 64, 64, 352, 2, "#ffd166");
+        px(ctx, 64, 86, 352, 2, "#ff2442");
+        drawPixelText(
+          ctx,
+          `${this.ultBannerActor}: ${this.ultBannerText}!`,
+          240,
+          72,
+          {
+            scale: 1,
+            align: "center",
+            color: "#ffd166",
+            shadow: "#000000",
+          }
+        );
+      }
+    }
+  }
+
+  window.ULF.CombatSystem = CombatSystem;
+})();

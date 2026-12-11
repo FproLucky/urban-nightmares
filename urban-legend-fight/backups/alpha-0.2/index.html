@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>URBAN NIGHTMARES — Alpha 0.2: The Nightmares Are Evolving</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app-shell" class="crt-enabled">
+    <!-- Quick Utility Bar -->
+    <div id="top-utility-bar">
+      <div class="version-tag">ALPHA 0.2 // THE NIGHTMARES ARE EVOLVING</div>
+      <div class="utility-actions">
+        <button id="btn-pause-quick" class="pixel-icon-btn hidden" type="button" title="Pause Match (ESC)">
+          [ESC] PAUSE
+        </button>
+        <button id="btn-mute-quick" class="pixel-icon-btn" type="button" title="Toggle Audio (M)">
+          SFX: ON
+        </button>
+      </div>
+    </div>
+
+    <!-- Main 16:9 Stage Viewport -->
+    <div id="viewport-frame">
+      <canvas id="game-canvas" width="480" height="270"></canvas>
+      <div class="crt-overlay" aria-hidden="true"></div>
+      <div class="vignette-overlay" aria-hidden="true"></div>
+
+      <!-- ================= MAIN MENU ================= -->
+      <section id="screen-main-menu" class="ui-screen active" aria-label="Main Menu">
+        <div class="menu-content">
+          <div class="eyebrow-tag">SUPERNATURAL 8-BIT HORROR COMBAT</div>
+          <h1 class="game-title" data-text="URBAN NIGHTMARES">
+            <span>URBAN</span>
+            <span class="title-accent">NIGHTMARES</span>
+          </h1>
+          <p class="game-subtitle">THE NIGHTMARES ARE EVOLVING.</p>
+
+          <nav class="menu-nav" aria-label="Primary Navigation">
+            <button id="btn-menu-play" class="pixel-btn primary-btn" type="button">
+              <span class="btn-marker">&#9654;</span> PLAY
+            </button>
+            <button id="btn-menu-select" class="pixel-btn" type="button">
+              <span class="btn-marker">&#9654;</span> CHARACTER SELECT
+            </button>
+            <button id="btn-menu-settings" class="pixel-btn" type="button">
+              <span class="btn-marker">&#9654;</span> SETTINGS
+            </button>
+          </nav>
+
+          <div class="controls-strip">
+            <span>MOVE: <b>A/D</b></span>
+            <span>JUMP: <b>W</b></span>
+            <span>LIGHT: <b>J</b></span>
+            <span>HEAVY/CHARGE: <b>L</b></span>
+            <span>SPECIAL: <b>K</b></span>
+            <span>ULTIMATE: <b>I</b></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= CHARACTER & ARENA SELECT ================= -->
+      <section id="screen-char-select" class="ui-screen" aria-label="Character Selection">
+        <div class="select-layout">
+          <header class="select-header">
+            <button id="btn-select-back" class="pixel-btn small-btn" type="button">&lt; BACK</button>
+            <div class="select-title-block">
+              <h2>CHOOSE LEGEND &amp; ARENA</h2>
+              <span id="select-arena-label" class="arena-label">ARENA: ABANDONED NIGHT STREET</span>
+            </div>
+            <div class="mode-pill">ALPHA 0.2 // 1P VS CPU</div>
+          </header>
+
+          <div class="select-body">
+            <!-- Left Column: Roster Cards + Selectable Arenas -->
+            <div class="left-select-column">
+              <div id="roster-grid" class="roster-grid" role="listbox" aria-label="Playable Legends">
+                <!-- Populated dynamically from CHARACTER_ROSTER by ui.js -->
+              </div>
+
+              <div class="arena-picker-panel">
+                <div class="arena-picker-header">
+                  <span>SELECT ARENA</span>
+                  <span class="arena-key-hint">[Q / E]</span>
+                </div>
+                <div id="arena-selector-grid" class="arena-selector-grid" role="listbox" aria-label="Playable Arenas">
+                  <!-- Populated dynamically from ARENA_CATALOG by ui.js -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Selected Fighter Dossier -->
+            <aside id="fighter-dossier" class="fighter-dossier">
+              <div class="dossier-top">
+                <div class="portrait-box">
+                  <canvas id="dossier-preview-canvas" width="112" height="112"></canvas>
+                  <div id="dossier-selection-badge" class="selection-badge">P1 SELECTED</div>
+                </div>
+                <div class="dossier-identity">
+                  <div id="dossier-origin" class="origin-tag">ORIGIN: VENEZUELA</div>
+                  <h3 id="dossier-name">EL SILBÓN</h3>
+                  <div id="dossier-epithet" class="epithet-text">THE WHISTLING SPECTER OF LOS LLANOS</div>
+                  <p id="dossier-desc" class="dossier-desc"></p>
+                </div>
+              </div>
+
+              <div class="dossier-bottom">
+                <div class="stats-panel">
+                  <div class="stat-row">
+                    <span class="stat-label">DURABILITY</span>
+                    <div id="stat-durability" class="stat-bars"></div>
+                  </div>
+                  <div class="stat-row">
+                    <span class="stat-label">MOBILITY</span>
+                    <div id="stat-mobility" class="stat-bars"></div>
+                  </div>
+                  <div class="stat-row">
+                    <span class="stat-label">ATTACK RANGE</span>
+                    <div id="stat-range" class="stat-bars"></div>
+                  </div>
+                  <div class="stat-row">
+                    <span class="stat-label">DAMAGE</span>
+                    <div id="stat-power" class="stat-bars"></div>
+                  </div>
+                </div>
+
+                <div class="abilities-stack">
+                  <div class="ability-mini-card">
+                    <div class="special-header">
+                      <span class="key-chip heavy-chip">L</span>
+                      <span id="dossier-heavy-name" class="special-title">SACK OF BONES CRUSH</span>
+                    </div>
+                    <p id="dossier-heavy-desc" class="special-desc"></p>
+                  </div>
+
+                  <div class="ability-mini-card">
+                    <div class="special-header">
+                      <span class="key-chip">K</span>
+                      <span id="dossier-special-name" class="special-title">WHISTLE OF DOOM</span>
+                    </div>
+                    <p id="dossier-special-desc" class="special-desc"></p>
+                  </div>
+
+                  <div class="ability-mini-card ult-card">
+                    <div class="special-header">
+                      <span class="key-chip ult-chip">I</span>
+                      <span id="dossier-ult-name" class="special-title ult-title">THE FINAL WHISTLE</span>
+                    </div>
+                    <p id="dossier-ult-desc" class="special-desc"></p>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <footer class="select-footer">
+            <div id="matchup-preview-text" class="matchup-preview-text">
+              P1: EL SILBÓN &nbsp;VS&nbsp; CPU: TEKE TEKE
+            </div>
+            <button id="btn-confirm-fighter" class="pixel-btn primary-btn confirm-btn" type="button">
+              CONFIRM LEGEND &amp; FIGHT &#9654;
+            </button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ================= VERSUS PRESENTATION ================= -->
+      <section id="screen-versus" class="ui-screen" aria-label="Versus Presentation">
+        <div class="vs-layout">
+          <div class="vs-fighter vs-left">
+            <div class="vs-role-tag p1-tag">PLAYER 1</div>
+            <canvas id="vs-canvas-p1" width="128" height="128"></canvas>
+            <div id="vs-origin-p1" class="vs-origin">VENEZUELA</div>
+            <h2 id="vs-name-p1" class="vs-name">EL SILBÓN</h2>
+          </div>
+
+          <div class="vs-center">
+            <div class="vs-emblem">VS</div>
+            <div id="vs-stage-tag" class="vs-stage-tag">ABANDONED NIGHT STREET</div>
+            <div class="vs-skip-hint">THE NIGHTMARE BEGINS...</div>
+          </div>
+
+          <div class="vs-fighter vs-right">
+            <div class="vs-role-tag cpu-tag">NIGHTMARE AI</div>
+            <canvas id="vs-canvas-p2" width="128" height="128"></canvas>
+            <div id="vs-origin-p2" class="vs-origin">JAPAN</div>
+            <h2 id="vs-name-p2" class="vs-name">TEKE TEKE</h2>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SETTINGS MODAL ================= -->
+      <section id="screen-settings" class="ui-screen modal-screen" aria-label="Settings">
+        <div class="modal-box">
+          <header class="modal-header">
+            <h2>SETTINGS</h2>
+            <button id="btn-settings-close" class="pixel-btn small-btn" type="button">X CLOSE</button>
+          </header>
+
+          <div class="settings-list">
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">MASTER AUDIO</div>
+                <div class="setting-sub">Synthesized horror SFX &amp; dark ambience</div>
+              </div>
+              <button id="btn-setting-mute" class="pixel-btn toggle-btn" type="button">ENABLED</button>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">SOUND VOLUME</div>
+                <div class="setting-sub">Adjust master output level</div>
+              </div>
+              <div class="volume-control">
+                <input id="input-volume" type="range" min="0" max="100" value="75" />
+                <span id="label-volume">75%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">AI DIFFICULTY</div>
+                <div class="setting-sub">Opponent aggression and tactical variety</div>
+              </div>
+              <button id="btn-setting-difficulty" class="pixel-btn toggle-btn" type="button">NORMAL</button>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">CRT SCANLINES</div>
+                <div class="setting-sub">Retro arcade monitor scanline filter</div>
+              </div>
+              <button id="btn-setting-crt" class="pixel-btn toggle-btn" type="button">ON</button>
+            </div>
+          </div>
+
+          <div class="controls-card">
+            <div class="controls-card-title">PLAYER 1 CONTROLS (ALPHA 0.2)</div>
+            <div class="controls-grid">
+              <div><b>A / D</b> — Move Left / Right</div>
+              <div><b>W</b> — Jump</div>
+              <div><b>J</b> — Light Attack</div>
+              <div><b>L</b> — Heavy (Hold: Charge!)</div>
+              <div><b>K</b> — Special Ability</div>
+              <div><b>I</b> — Ultimate Attack (100%)</div>
+              <div><b>M</b> — Quick Mute Audio</div>
+              <div><b>ESC</b> — Pause Match</div>
+            </div>
+          </div>
+
+          <footer class="modal-footer">
+            <button id="btn-settings-done" class="pixel-btn primary-btn" type="button">DONE</button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ================= PAUSE OVERLAY ================= -->
+      <section id="screen-pause" class="ui-screen modal-screen" aria-label="Match Paused">
+        <div class="modal-box compact-modal">
+          <h2>NIGHTMARE PAUSED</h2>
+          <p class="modal-subtitle">THE DARKNESS WAITS.</p>
+          <div class="modal-actions">
+            <button id="btn-pause-resume" class="pixel-btn primary-btn" type="button">&#9654; RESUME FIGHT</button>
+            <button id="btn-pause-restart" class="pixel-btn" type="button">RESTART MATCH</button>
+            <button id="btn-pause-select" class="pixel-btn" type="button">CHARACTER &amp; ARENA SELECT</button>
+            <button id="btn-pause-settings" class="pixel-btn" type="button">SETTINGS</button>
+            <button id="btn-pause-menu" class="pixel-btn" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VICTORY / DEFEAT OVERLAY ================= -->
+      <section id="screen-result" class="ui-screen modal-screen" aria-label="Match Result">
+        <div class="modal-box result-modal">
+          <div id="result-eyebrow" class="eyebrow-tag">MATCH CONCLUDED</div>
+          <h2 id="result-heading" class="result-heading victory">VICTORY</h2>
+          <p id="result-subtitle" class="result-subtitle">EL SILBÓN CLAIMS THE NIGHT.</p>
+
+          <div class="result-summary">
+            <canvas id="result-winner-canvas" width="96" height="96"></canvas>
+            <div class="result-stats">
+              <div><span>WINNER:</span> <b id="stat-winner-name">EL SILBÓN</b></div>
+              <div><span>VITALITY LEFT:</span> <b id="stat-hp-left">84 HP</b></div>
+              <div><span>MATCH TIME:</span> <b id="stat-time-elapsed">24s</b></div>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-result-rematch" class="pixel-btn primary-btn" type="button">&#9654; REMATCH</button>
+            <button id="btn-result-select" class="pixel-btn" type="button">CHARACTER &amp; ARENA SELECT</button>
+            <button id="btn-result-menu" class="pixel-btn" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modular Game Architecture -->
+  <script src="src/audio.js"></script>
+  <script src="src/sprites.js"></script>
+  <script src="src/characters.js"></script>
+  <script src="src/arena.js"></script>
+  <script src="src/combat.js"></script>
+  <script src="src/player.js"></script>
+  <script src="src/ai.js"></script>
+  <script src="src/ui.js"></script>
+  <script src="src/game.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

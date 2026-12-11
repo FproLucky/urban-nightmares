@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>URBAN NIGHTMARES — Alpha 0.25: O Mundo das Lendas</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app-shell" class="crt-enabled">
+    <!-- Top Utility Bar -->
+    <div id="top-utility-bar">
+      <div id="lbl-version-tag" class="version-tag">ALPHA 0.25 // O MUNDO DAS LENDAS</div>
+      <div class="utility-actions">
+        <span id="badge-online-top" class="status-chip offline">ONLINE: DESCONECTADO</span>
+        <button id="btn-pause-quick" class="pixel-icon-btn hidden" type="button">[ESC] PAUSA</button>
+        <button id="btn-mute-quick" class="pixel-icon-btn" type="button">ÁUDIO: LIG</button>
+      </div>
+    </div>
+
+    <!-- Main 16:9 Retro Arcade Stage Viewport -->
+    <div id="viewport-frame">
+      <canvas id="game-canvas" width="480" height="270"></canvas>
+      <div class="crt-overlay" aria-hidden="true"></div>
+      <div class="vignette-overlay" aria-hidden="true"></div>
+      <div id="toast-notification" class="toast-banner hidden" role="status"></div>
+
+      <!-- ================= 1. MAIN MENU ================= -->
+      <section id="screen-main-menu" class="ui-screen active" aria-label="Menu Principal">
+        <div class="menu-content">
+          <div id="lbl-eyebrow-main" class="eyebrow-tag">COMBATE SOBRENATURAL EM PIXEL ART</div>
+          <h1 class="game-title" data-text="URBAN NIGHTMARES">
+            <span>URBAN</span>
+            <span class="title-accent">NIGHTMARES</span>
+          </h1>
+          <p id="lbl-subtitle-main" class="game-subtitle">AS LENDAS TÊM SEUS PRÓPRIOS MUNDOS.</p>
+
+          <nav class="menu-nav" aria-label="Navegação Principal">
+            <button id="btn-menu-play" class="pixel-btn primary-btn" type="button">
+              <span class="btn-marker">&#9654;</span> <span data-i18n="menuPlay">JOGAR</span>
+            </button>
+            <button id="btn-menu-local" class="pixel-btn" type="button">
+              <span class="btn-marker">&#9654;</span> <span data-i18n="menuLocal">MULTIJOGADOR LOCAL</span>
+            </button>
+            <button id="btn-menu-online" class="pixel-btn" type="button">
+              <span class="btn-marker">&#9654;</span> <span data-i18n="menuOnline">JOGAR ONLINE</span>
+            </button>
+            <div class="menu-nav-row">
+              <button id="btn-menu-characters" class="pixel-btn small-btn" type="button" data-i18n="menuCharacters">
+                PERSONAGENS
+              </button>
+              <button id="btn-menu-arenas" class="pixel-btn small-btn" type="button" data-i18n="menuArenas">
+                ARENAS
+              </button>
+            </div>
+            <div class="menu-nav-row">
+              <button id="btn-menu-settings" class="pixel-btn small-btn" type="button" data-i18n="menuSettings">
+                CONFIGURAÇÕES
+              </button>
+              <button id="btn-menu-credits" class="pixel-btn small-btn" type="button" data-i18n="menuCredits">
+                CRÉDITOS
+              </button>
+            </div>
+          </nav>
+
+          <div class="controls-strip">
+            <span>MOVER (2x CORRER): <b>A/D</b></span>
+            <span>PULAR: <b>W</b></span>
+            <span>LEVE: <b>J</b></span>
+            <span>PESADO/CARREGAR: <b>K</b></span>
+            <span>ESPECIAL: <b>L</b></span>
+            <span>SUPREMO: <b>U</b></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 2. CHARACTER SELECT (6 LEGENDS HORROR ARCADE GRID) ================= -->
+      <section id="screen-char-select" class="ui-screen" aria-label="Seleção de Personagens">
+        <div class="select-layout">
+          <header class="select-header">
+            <button id="btn-select-back" class="pixel-btn small-btn" type="button" data-i18n="back">&lt; VOLTAR</button>
+            <div class="select-title-block">
+              <h2 id="char-select-heading">ESCOLHA SUA LENDA</h2>
+              <span id="char-select-subhint" class="arena-label">JOGADOR 1: ESCOLHA SUA LENDA</span>
+            </div>
+            <div id="char-mode-pill" class="mode-pill">1P VS IA</div>
+          </header>
+
+          <div class="char-arcade-body">
+            <!-- Left Side: P1 Dossier & Animated Sprite -->
+            <aside class="fighter-side-panel p1-side">
+              <div class="side-top-row">
+                <div class="mini-stage-box">
+                  <canvas id="p1-preview-canvas" width="96" height="96"></canvas>
+                  <span id="p1-pick-badge" class="selection-badge">J1</span>
+                </div>
+                <div class="side-meta">
+                  <div id="p1-origin" class="origin-tag">VENEZUELA / COLÔMBIA</div>
+                  <h3 id="p1-name">EL SILBÓN</h3>
+                  <div id="p1-epithet" class="epithet-text">O ESPECTRO ASSOBIADOR</div>
+                  <div id="p1-sig-arena" class="sig-arena-chip">ARENA: MILHARAL DOS LLANOS</div>
+                </div>
+              </div>
+              <p id="p1-bio" class="side-bio"></p>
+              <div class="stats-compact">
+                <div class="stat-row"><span data-i18n="statDurability">RESISTÊNCIA</span><div id="stat-durability" class="stat-bars"></div></div>
+                <div class="stat-row"><span data-i18n="statMobility">MOBILIDADE</span><div id="stat-mobility" class="stat-bars"></div></div>
+                <div class="stat-row"><span data-i18n="statRange">ALCANCE</span><div id="stat-range" class="stat-bars"></div></div>
+                <div class="stat-row"><span data-i18n="statPower">DANO</span><div id="stat-power" class="stat-bars"></div></div>
+              </div>
+              <div class="moves-compact">
+                <div><span class="key-chip">J</span> <b id="p1-move-light">CORTE DE OSSOS</b></div>
+                <div><span class="key-chip heavy-chip">K</span> <b id="p1-move-heavy">ESMAGAMENTO DO SACO</b></div>
+                <div><span class="key-chip spec-chip">L</span> <b id="p1-move-special">ASSOBIO DA PERDIÇÃO</b></div>
+                <div><span class="key-chip ult-chip">U</span> <b id="p1-move-ult">O ÚLTIMO ASSOBIO</b></div>
+              </div>
+            </aside>
+
+            <!-- Center: 2x3 Horror Portrait Roster Grid -->
+            <div class="center-roster-frame">
+              <div id="roster-grid" class="roster-grid-6" role="listbox" aria-label="6 Lendas Jogáveis">
+                <!-- Populated dynamically by ui.js -->
+              </div>
+            </div>
+
+            <!-- Right Side: P2 / CPU / Online Rival -->
+            <aside class="fighter-side-panel p2-side">
+              <div class="side-top-row">
+                <div class="mini-stage-box p2-stage">
+                  <canvas id="p2-preview-canvas" width="96" height="96"></canvas>
+                  <span id="p2-pick-badge" class="selection-badge p2-badge">IA</span>
+                </div>
+                <div class="side-meta">
+                  <div id="p2-origin" class="origin-tag">JAPÃO</div>
+                  <h3 id="p2-name">TEKE TEKE</h3>
+                  <div id="p2-epithet" class="epithet-text">O FANTASMA DOS TRILHOS</div>
+                  <div id="p2-sig-arena" class="sig-arena-chip">ARENA: ESTAÇÃO FERROVIÁRIA</div>
+                </div>
+              </div>
+              <p id="p2-bio" class="side-bio"></p>
+              <div class="moves-compact">
+                <div><span class="key-chip">1</span> <b id="p2-move-light">RASGO FRENÉTICO</b></div>
+                <div><span class="key-chip heavy-chip">2</span> <b id="p2-move-heavy">FOICE ESCARLATE</b></div>
+                <div><span class="key-chip spec-chip">3</span> <b id="p2-move-special">AVANÇO SOBRENATURAL</b></div>
+                <div><span class="key-chip ult-chip">4</span> <b id="p2-move-ult">FRENESI DO PESADELO</b></div>
+              </div>
+              <div class="p2-cycle-row">
+                <button id="btn-cycle-p2" class="pixel-btn small-btn" type="button">TROCAR OPONENTE &#9654;</button>
+              </div>
+            </aside>
+          </div>
+
+          <footer class="select-footer">
+            <div id="matchup-preview-text" class="matchup-preview-text">EL SILBÓN VS TEKE TEKE</div>
+            <button id="btn-confirm-fighter" class="pixel-btn primary-btn confirm-btn" type="button">
+              CONFIRMAR E ESCOLHER ARENA &#9654;
+            </button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ================= 3. DEDICATED ARENA SELECTION SCREEN ================= -->
+      <section id="screen-arena-select" class="ui-screen" aria-label="Seleção de Arena">
+        <div class="select-layout">
+          <header class="select-header">
+            <button id="btn-arena-back" class="pixel-btn small-btn" type="button" data-i18n="back">&lt; VOLTAR</button>
+            <div class="select-title-block">
+              <h2 id="arena-select-heading">ESCOLHA A ARENA</h2>
+              <span id="arena-select-owner" class="arena-label">DOMÍNIO DE EL SILBÓN</span>
+            </div>
+            <button id="btn-arena-audio-preview" class="pixel-btn small-btn" type="button" data-i18n="arenaMusicPreview">
+              OUVIR PRÉVIA AMBIENTE
+            </button>
+          </header>
+
+          <div class="arena-select-body">
+            <!-- 6 Character-Specific Arena Cards -->
+            <div id="arena-cards-grid" class="arena-cards-grid" role="listbox" aria-label="6 Arenas das Lendas">
+              <!-- Populated dynamically from ARENA_CATALOG -->
+            </div>
+
+            <!-- Selected Arena Details Panel -->
+            <aside class="arena-details-panel">
+              <div class="arena-detail-top">
+                <div class="arena-tags-row">
+                  <span id="arena-detail-sig-badge" class="sig-pill hidden">★ ARENA ASSINATURA</span>
+                  <span id="arena-detail-interactive-badge" class="inter-pill">ARENA INTERATIVA</span>
+                </div>
+                <h3 id="arena-detail-name">MILHARAL DOS LLANOS</h3>
+                <p id="arena-detail-desc" class="dossier-desc"></p>
+                <p id="arena-detail-inter-desc" class="arena-inter-note"></p>
+              </div>
+
+              <div class="arena-rules-row">
+                <div class="rule-toggle-group">
+                  <span data-i18n="interactiveToggleLabel">ARENAS INTERATIVAS</span>
+                  <button id="btn-arena-interactive-toggle" class="pixel-btn small-btn" type="button">LIGADO</button>
+                </div>
+                <div class="rule-toggle-group">
+                  <span data-i18n="roundsLabel">FORMATO</span>
+                  <button id="btn-arena-rounds-toggle" class="pixel-btn small-btn" type="button">MELHOR DE 3</button>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <footer class="select-footer">
+            <div id="arena-footer-summary" class="matchup-preview-text">MILHARAL DOS LLANOS • MELHOR DE 3</div>
+            <button id="btn-arena-confirm" class="pixel-btn primary-btn confirm-btn" type="button">
+              INICIAR COMBATE &#9654;
+            </button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ================= 4. ONLINE MULTIPLAYER HUB & ROOM LOBBY ================= -->
+      <section id="screen-online" class="ui-screen modal-screen" aria-label="Multijogador Online">
+        <div class="modal-box online-modal">
+          <header class="modal-header">
+            <div>
+              <h2 data-i18n="onlineTitle">MULTIJOGADOR ONLINE</h2>
+              <div id="online-status-line" class="setting-sub">Conectando ao servidor...</div>
+            </div>
+            <button id="btn-online-back" class="pixel-btn small-btn" type="button" data-i18n="back">&lt; VOLTAR</button>
+          </header>
+
+          <!-- Sub-view A: Matchmaking / Create / Join -->
+          <div id="online-view-hub" class="online-hub-grid">
+            <button id="btn-online-quick" class="pixel-btn primary-btn" type="button" data-i18n="onlineQuickMatch">
+              PARTIDA RÁPIDA
+            </button>
+            <button id="btn-online-create" class="pixel-btn" type="button" data-i18n="onlineCreateRoom">
+              CRIAR SALA
+            </button>
+            <button id="btn-online-private" class="pixel-btn" type="button" data-i18n="onlinePrivateRoom">
+              PARTIDA PRIVADA
+            </button>
+
+            <div class="join-code-box">
+              <input id="input-room-code" class="pixel-input" type="text" maxlength="6" placeholder="CÓDIGO DA SALA" />
+              <button id="btn-online-join" class="pixel-btn small-btn" type="button" data-i18n="onlineJoinBtn">
+                ENTRAR NA SALA
+              </button>
+            </div>
+
+            <div class="server-url-row">
+              <span data-i18n="onlineServerUrlLabel">ENDEREÇO DO SERVIDOR</span>
+              <input id="input-server-url" class="pixel-input small-input" type="text" placeholder="ws://localhost:8085" />
+            </div>
+          </div>
+
+          <!-- Sub-view B: Active Online Room Lobby -->
+          <div id="online-view-room" class="online-room-panel hidden">
+            <div class="room-code-banner">
+              <div>
+                <span data-i18n="onlineRoomCodeLabel">CÓDIGO DA SALA</span>:
+                <b id="lbl-room-code" class="room-code-text">-----</b>
+              </div>
+              <div class="room-code-actions">
+                <span id="lbl-online-ping" class="ping-chip">-- ms</span>
+                <button id="btn-copy-code" class="pixel-btn small-btn" type="button" data-i18n="onlineCopyCode">COPIAR</button>
+              </div>
+            </div>
+
+            <div class="room-slots-grid">
+              <div id="room-slot-0" class="room-slot-card">
+                <div class="slot-role">JOGADOR 1</div>
+                <div id="room-p1-char" class="slot-char">EL SILBÓN</div>
+                <div id="room-p1-ready" class="slot-state">ESCOLHENDO</div>
+              </div>
+              <div id="room-slot-1" class="room-slot-card">
+                <div class="slot-role">JOGADOR 2</div>
+                <div id="room-p2-char" class="slot-char">AGUARDANDO...</div>
+                <div id="room-p2-ready" class="slot-state">---</div>
+              </div>
+            </div>
+
+            <div class="room-pickers-row">
+              <div class="room-picker-group">
+                <label for="select-online-char">SUA LENDA:</label>
+                <select id="select-online-char" class="pixel-select"></select>
+              </div>
+              <div class="room-picker-group">
+                <label for="select-online-arena">ARENA:</label>
+                <select id="select-online-arena" class="pixel-select"></select>
+              </div>
+              <div class="room-picker-group">
+                <label for="select-online-rounds">ROUNDS:</label>
+                <select id="select-online-rounds" class="pixel-select">
+                  <option value="1">MELHOR DE 1</option>
+                  <option value="3" selected>MELHOR DE 3</option>
+                  <option value="5">MELHOR DE 5</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="online-room-message" class="room-msg">Aguardando segundo jogador...</div>
+
+            <div class="room-footer-actions">
+              <button id="btn-online-leave" class="pixel-btn small-btn" type="button" data-i18n="onlineLeaveRoom">SAIR DA SALA</button>
+              <button id="btn-online-ready" class="pixel-btn primary-btn" type="button" data-i18n="onlineReadyBtn">ESTOU PRONTO</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 5. VERSUS PRESENTATION ================= -->
+      <section id="screen-versus" class="ui-screen" aria-label="Apresentação Versus">
+        <div class="vs-layout">
+          <div class="vs-fighter vs-left">
+            <div id="vs-role-p1" class="vs-role-tag p1-tag">JOGADOR 1</div>
+            <canvas id="vs-canvas-p1" width="128" height="128"></canvas>
+            <div id="vs-origin-p1" class="vs-origin">VENEZUELA / COLÔMBIA</div>
+            <h2 id="vs-name-p1" class="vs-name">EL SILBÓN</h2>
+          </div>
+
+          <div class="vs-center">
+            <div class="vs-emblem">VS</div>
+            <div id="vs-stage-tag" class="vs-stage-tag">MILHARAL DOS LLANOS</div>
+            <div id="vs-rounds-tag" class="vs-skip-hint">MELHOR DE 3</div>
+          </div>
+
+          <div class="vs-fighter vs-right">
+            <div id="vs-role-p2" class="vs-role-tag cpu-tag">IA PESADELO</div>
+            <canvas id="vs-canvas-p2" width="128" height="128"></canvas>
+            <div id="vs-origin-p2" class="vs-origin">JAPÃO</div>
+            <h2 id="vs-name-p2" class="vs-name">TEKE TEKE</h2>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 6. SETTINGS MODAL ================= -->
+      <section id="screen-settings" class="ui-screen modal-screen" aria-label="Configurações">
+        <div class="modal-box settings-modal">
+          <header class="modal-header">
+            <h2 data-i18n="settingsTitle">CONFIGURAÇÕES</h2>
+            <button id="btn-settings-close" class="pixel-btn small-btn" type="button" data-i18n="close">X FECHAR</button>
+          </header>
+
+          <div class="settings-list">
+            <div class="setting-row">
+              <div><div class="setting-title" data-i18n="setLanguage">IDIOMA</div><div class="setting-sub" data-i18n="setLanguageSub">Interface, biografias e avisos</div></div>
+              <button id="btn-setting-lang" class="pixel-btn toggle-btn" type="button">PT-BR</button>
+            </div>
+
+            <div class="setting-row">
+              <div><div class="setting-title" data-i18n="setMasterVol">VOLUME GERAL</div><div class="setting-sub" data-i18n="setMasterVolSub">Saída principal</div></div>
+              <div class="volume-control">
+                <button id="btn-setting-mute" class="pixel-btn small-btn" type="button">LIG</button>
+                <input id="input-vol-master" type="range" min="0" max="100" value="78" />
+                <span id="label-vol-master">78%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div><div class="setting-title" data-i18n="setMusicVol">VOLUME DA MÚSICA</div><div class="setting-sub" data-i18n="setMusicVolSub">Trilha retrô de cada arena</div></div>
+              <div class="volume-control">
+                <input id="input-vol-music" type="range" min="0" max="100" value="45" />
+                <span id="label-vol-music">45%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div><div class="setting-title" data-i18n="setSfxVol">VOLUME DOS EFEITOS</div><div class="setting-sub" data-i18n="setSfxVolSub">Golpes, assobios e especiais</div></div>
+              <div class="volume-control">
+                <input id="input-vol-sfx" type="range" min="0" max="100" value="85" />
+                <span id="label-vol-sfx">85%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div><div class="setting-title" data-i18n="setAmbientVol">VOLUME AMBIENTE</div><div class="setting-sub" data-i18n="setAmbientVolSub">Chuva, vento, rio e trens</div></div>
+              <div class="volume-control">
+                <input id="input-vol-ambient" type="range" min="0" max="100" value="55" />
+                <span id="label-vol-ambient">55%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div><div class="setting-title" data-i18n="setDifficulty">DIFICULDADE DA IA</div><div class="setting-sub" data-i18n="setDifficultySub">Reação e tática da IA</div></div>
+              <button id="btn-setting-difficulty" class="pixel-btn toggle-btn" type="button">NORMAL</button>
+            </div>
+
+            <div class="setting-row">
+              <div><div class="setting-title" data-i18n="setRounds">ROUNDS POR PARTIDA</div><div class="setting-sub" data-i18n="setRoundsSub">Padrão: Melhor de 3</div></div>
+              <button id="btn-setting-rounds" class="pixel-btn toggle-btn" type="button">MELHOR DE 3</button>
+            </div>
+
+            <div class="setting-row">
+              <div><div class="setting-title" data-i18n="setInteractiveArenas">ARENAS INTERATIVAS</div><div class="setting-sub" data-i18n="setInteractiveArenasSub">Eventos ambientais e elementos reativos</div></div>
+              <button id="btn-setting-interactive" class="pixel-btn toggle-btn" type="button">LIGADO</button>
+            </div>
+
+            <div class="setting-row">
+              <div><div class="setting-title" data-i18n="setFolkloreAudio">ASSOBIO FOLCLÓRICO INVERTIDO</div><div class="setting-sub" data-i18n="setFolkloreAudioSub">Soa distante quando El Silbón está perto</div></div>
+              <button id="btn-setting-folklore" class="pixel-btn toggle-btn" type="button">LIGADO</button>
+            </div>
+
+            <div class="setting-row">
+              <div><div class="setting-title" data-i18n="setFullscreen">TELA CHEIA &amp; ESCALA</div><div class="setting-sub" data-i18n="setScaleSub">Ajuste do viewport retrô</div></div>
+              <div class="dual-toggle-group">
+                <button id="btn-setting-fullscreen" class="pixel-btn small-btn" type="button">TELA CHEIA</button>
+                <button id="btn-setting-scale" class="pixel-btn small-btn" type="button">AJUSTAR</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div><div class="setting-title" data-i18n="setCrt">CRT &amp; EFEITOS VISUAIS</div><div class="setting-sub" data-i18n="setVfxSub">Scanlines e intensidade de partículas</div></div>
+              <div class="dual-toggle-group">
+                <button id="btn-setting-crt" class="pixel-btn small-btn" type="button">CRT: LIG</button>
+                <button id="btn-setting-vfx" class="pixel-btn small-btn" type="button">VFX: ALTO</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-card">
+            <div class="controls-card-title" data-i18n="setControlsTitle">CONTROLES E GAMEPAD</div>
+            <div class="controls-two-col">
+              <div>
+                <div class="ctrl-head" data-i18n="p1ControlsTitle">JOGADOR 1 (TECLADO)</div>
+                <div><b>A / D</b> — Mover (2x: Correr)</div>
+                <div><b>W</b> — Pular</div>
+                <div><b>J</b> — Ataque Leve</div>
+                <div><b>K</b> — Pesado (Segurar: Carregar)</div>
+                <div><b>L</b> — Especial | <b>U</b> — Supremo</div>
+              </div>
+              <div>
+                <div class="ctrl-head" data-i18n="p2ControlsTitle">JOGADOR 2 (LOCAL)</div>
+                <div><b>← / →</b> — Mover (2x: Correr)</div>
+                <div><b>↑</b> — Pular</div>
+                <div><b>Num 1</b> (ou ,) — Ataque Leve</div>
+                <div><b>Num 2</b> (ou .) — Pesado / Carregar</div>
+                <div><b>Num 3</b> (;) — Esp. | <b>Num 4</b> (') — Sup.</div>
+              </div>
+            </div>
+            <div id="lbl-gamepad-status" class="gamepad-status">Nenhum controle detectado</div>
+          </div>
+
+          <footer class="modal-footer">
+            <span id="lbl-settings-online" class="setting-sub">ONLINE: DESCONECTADO</span>
+            <button id="btn-settings-done" class="pixel-btn primary-btn" type="button" data-i18n="done">CONCLUIR</button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ================= 7. CREDITS MODAL ================= -->
+      <section id="screen-credits" class="ui-screen modal-screen" aria-label="Créditos">
+        <div class="modal-box compact-modal credits-modal">
+          <h2 data-i18n="creditsTitle">CRÉDITOS</h2>
+          <div class="eyebrow-tag" data-i18n="creditsSubtitle">URBAN NIGHTMARES — ALPHA 0.25</div>
+          <p class="credits-text" data-i18n="creditsDesc"></p>
+          <div class="credits-list">
+            <div><b>LENDAS:</b> El Silbón • Teke Teke • La Llorona • Krampus • Mothman • Kuchisake-onna</div>
+            <div><b>MUNDOS:</b> Milharal dos Llanos • Estação Ferroviária • Rio das Almas • Vila da Meia-Noite • Ponte das Sombras • Rua do Silêncio</div>
+            <div><b>MOTOR:</b> HTML5 Canvas 8-Bit • Web Audio 4-Bus • Node.js WebSocket Autoritativo • Gamepad API</div>
+          </div>
+          <p class="credits-tagline" data-i18n="creditsRosterNote"></p>
+          <button id="btn-credits-close" class="pixel-btn primary-btn" type="button" data-i18n="back">&lt; VOLTAR</button>
+        </div>
+      </section>
+
+      <!-- ================= 8. PAUSE OVERLAY ================= -->
+      <section id="screen-pause" class="ui-screen modal-screen" aria-label="Pausa">
+        <div class="modal-box compact-modal">
+          <h2 data-i18n="pauseTitle">PESADELO PAUSADO</h2>
+          <p class="modal-subtitle" data-i18n="pauseSub">A ESCURIDÃO AGUARDA.</p>
+          <div class="modal-actions">
+            <button id="btn-pause-resume" class="pixel-btn primary-btn" type="button" data-i18n="pauseResume">&#9654; CONTINUAR LUTA</button>
+            <button id="btn-pause-restart" class="pixel-btn" type="button" data-i18n="pauseRestart">REINICIAR PARTIDA</button>
+            <button id="btn-pause-select" class="pixel-btn" type="button" data-i18n="pauseCharSelect">SELEÇÃO DE PERSONAGENS</button>
+            <button id="btn-pause-arena" class="pixel-btn" type="button" data-i18n="pauseArenaSelect">SELEÇÃO DE ARENA</button>
+            <button id="btn-pause-settings" class="pixel-btn" type="button" data-i18n="pauseSettings">CONFIGURAÇÕES</button>
+            <button id="btn-pause-menu" class="pixel-btn" type="button" data-i18n="pauseMainMenu">MENU PRINCIPAL</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 9. VICTORY / DEFEAT OVERLAY ================= -->
+      <section id="screen-result" class="ui-screen modal-screen" aria-label="Resultado da Partida">
+        <div class="modal-box result-modal">
+          <div id="result-eyebrow" class="eyebrow-tag" data-i18n="resultEyebrow">COMBATE ENCERRADO</div>
+          <h2 id="result-heading" class="result-heading victory">VITÓRIA</h2>
+          <p id="result-subtitle" class="result-subtitle">EL SILBÓN DOMINA O PESADELO.</p>
+
+          <div class="result-summary">
+            <canvas id="result-winner-canvas" width="96" height="96"></canvas>
+            <div class="result-stats">
+              <div><span data-i18n="resultWinner">VENCEDOR</span>: <b id="stat-winner-name">EL SILBÓN</b></div>
+              <div><span data-i18n="resultScore">PLACAR DE ROUNDS</span>: <b id="stat-round-score">2 - 0</b></div>
+              <div><span data-i18n="resultHpLeft">VIDA RESTANTE</span>: <b id="stat-hp-left">84 HP</b></div>
+              <div><span data-i18n="resultTime">TEMPO TOTAL</span>: <b id="stat-time-elapsed">24s</b></div>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-result-rematch" class="pixel-btn primary-btn" type="button" data-i18n="resultRematch">&#9654; REVANCHE</button>
+            <button id="btn-result-select" class="pixel-btn" type="button" data-i18n="resultCharSelect">ESCOLHER PERSONAGENS</button>
+            <button id="btn-result-arena" class="pixel-btn" type="button" data-i18n="resultArenaSelect">ESCOLHER ARENA</button>
+            <button id="btn-result-menu" class="pixel-btn" type="button" data-i18n="resultMainMenu">MENU PRINCIPAL</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modular Game Architecture -->
+  <script src="src/i18n.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/sprites.js"></script>
+  <script src="src/characters.js"></script>
+  <script src="src/arena.js"></script>
+  <script src="src/combat.js"></script>
+  <script src="src/player.js"></script>
+  <script src="src/ai.js"></script>
+  <script src="src/network.js"></script>
+  <script src="src/ui.js"></script>
+  <script src="src/game.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

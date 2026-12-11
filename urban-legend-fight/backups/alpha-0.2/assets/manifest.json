@@ -1,0 +1,21 @@
+{
+  "project": "URBAN NIGHTMARES",
+  "version": "ALPHA 0.2",
+  "codename": "THE NIGHTMARES ARE EVOLVING",
+  "internalResolution": { "width": 480, "height": 270 },
+  "renderMode": "procedural-8bit-pixel-canvas",
+  "playableLegends": ["el_silbon", "teke_teke"],
+  "arenas": [
+    "night_street",
+    "cursed_forest",
+    "abandoned_city",
+    "haunted_cemetery"
+  ],
+  "combatSystems": [
+    "light_attack",
+    "heavy_attack",
+    "charged_heavy_attack",
+    "special_abilities",
+    "ultimate_meter_and_ultimates"
+  ]
+}
